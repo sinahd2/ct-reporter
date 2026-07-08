@@ -486,6 +486,44 @@
     color: var(--accent);
   }
 
+  /* Model selector */
+  .model-select-area {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .model-select-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .model-select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 9px 12px;
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .model-select:focus { border-color: var(--accent); }
+
+  .model-hint {
+    font-size: 0.6rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
   /* ===== TEMPLATE MODAL ===== */
   .modal-overlay {
     position: fixed;
@@ -731,6 +769,18 @@
       <div class="key-status" id="keyStatus" style="display:none">Key saved for this session</div>
     </div>
 
+    <!-- Model selector -->
+    <div class="model-select-area">
+      <div class="model-select-label">Report Model</div>
+      <select class="model-select" id="modelSelect" onchange="selectModel()">
+        <option value="claude-fable-5">Fable 5 — most capable</option>
+        <option value="claude-opus-4-8">Opus 4.8 — highly capable</option>
+        <option value="claude-sonnet-4-6" selected>Sonnet 4.6 — balanced (default)</option>
+        <option value="claude-haiku-4-5">Haiku 4.5 — fastest / cheapest</option>
+      </select>
+      <div class="model-hint" id="modelHint">Used to structure the report. Transcript correction always uses Haiku.</div>
+    </div>
+
     <!-- Transcript display -->
     <div class="transcript-box" id="transcriptBox">
       <span class="transcript-placeholder" id="placeholder">Press the microphone and start describing your findings freely...</span>
@@ -821,6 +871,7 @@ let templateContext = null;
 let activeTemplateName = null;
 let customTemplates = [];
 let currentTab = 'preset';
+let selectedModel = 'claude-sonnet-4-6';
 
 // ---- Preset Templates ----
 const PRESET_TEMPLATES = [
@@ -1027,6 +1078,18 @@ function esc(s) {
   return String(s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;')
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ---- Model selection ----
+function selectModel() {
+  selectedModel = document.getElementById('modelSelect').value;
+  const hints = {
+    'claude-fable-5': 'Fable 5: most capable, highest cost ($10/$50 per M tok). Structures the report; transcript correction always uses Haiku.',
+    'claude-opus-4-8': 'Opus 4.8: highly capable ($5/$25 per M tok). Structures the report; transcript correction always uses Haiku.',
+    'claude-sonnet-4-6': 'Sonnet 4.6: balanced speed/quality ($3/$15 per M tok). Structures the report; transcript correction always uses Haiku.',
+    'claude-haiku-4-5': 'Haiku 4.5: fastest and cheapest ($1/$5 per M tok). Structures the report; transcript correction always uses Haiku.'
+  };
+  document.getElementById('modelHint').textContent = hints[selectedModel] || '';
 }
 
 // ---- API Key ----
@@ -1239,8 +1302,8 @@ ${fullTranscript}
         'anthropic-dangerous-direct-browser-access': 'true'
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1500,
+        model: selectedModel,
+        max_tokens: 2048,
         messages: [{ role: 'user', content: prompt }]
       })
     });
