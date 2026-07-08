@@ -1222,14 +1222,39 @@ async function generateReport() {
       },
       body: JSON.stringify({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
+        max_tokens: 4096,
         messages: [{
           role: 'user',
-          content: `You are a radiology transcription editor. The text below was captured by a browser speech recognizer and may contain errors in medical terminology, anatomy, organ names, laterality, measurements, or radiology jargon.
+          content: `You are an expert radiology transcription editor for abdominal/pelvic CT dictation. The text below was captured by a consumer browser speech recognizer that has NO medical vocabulary, so it frequently mangles anatomy, pathology terms, laterality, abbreviations, and measurements into similar-sounding everyday words.
 
-Correct any speech recognition errors. Do not add, remove, or interpret findings — only fix mis-transcribed words. Return ONLY the corrected text with no explanation.
+Your ONLY job is to restore what the radiologist actually said. Fix phonetic speech-recognition errors into the correct radiology terms. Do NOT add, remove, reinterpret, upgrade, or infer any findings. Do NOT expand normal into abnormal or vice versa. Preserve every number, unit, and left/right laterality exactly as dictated. If a word is already correct or you are unsure, leave it unchanged. Return ONLY the corrected transcript text — no preamble, no notes, no quotes.
 
-Transcript:
+Common mis-hearings to watch for (correct → what the recognizer often produces):
+- ureter → "you rethro", "urea ter", "you're a ter"; ureteral → "ureter all"
+- hepatic → "hi pattic", "hepatitic"; hepatobiliary → "hepato billiard"
+- cholecystectomy → "cola cystectomy", "kohli cystectomy"; cholelithiasis → "coley lithiasis"
+- choledochal / CBD → "cola docal"; common bile duct → "common bile duck"
+- pancreatic → "pancre attic"; pancreatitis → "pancre a titus"
+- diaphragm → "die a fram"; retroperitoneum → "retro peritoneum"
+- Hounsfield units / HU → "hounds field", "hounds fold"
+- LI-RADS → "lie rads", "lie raids", "lyrods"; RECIST → "receased"
+- hydronephrosis → "hydro nephrosis", "high dro nephrosis"
+- diverticulitis → "die verticulitis"; diverticulosis → "die verticulosis"
+- perfusion → "profusion"; effusion vs infusion — keep clinically correct
+- stenosis → "sten osis"; steatosis → "stee a tosis"; cirrhosis → "sir osis", "sorosis"
+- cirrhotic → "erotic", "a rotic", "sir rotic" (in a liver/abdominal context this is virtually always "cirrhotic")
+- subcentimeter → "sub sentimeter"; para-aortic → "pair a aortic"
+- adrenal → "a drainal"; splenic → "splen ick"; sigmoid → "sig moid"
+- anastomosis → "an aston osis"; cholangitis → "cola angitis"
+- measurements: render as digits + unit, e.g. "one point two centimeters" → "1.2 cm", "eight millimeters" → "8 mm"
+
+Examples:
+Input: "the pancreas is normal the common bile duck is not die lated no hydro nephrosis"
+Output: "The pancreas is normal. The common bile duct is not dilated. No hydronephrosis."
+Input: "two centimeter hi pattic lesion in segment seven with lie rads three"
+Output: "2 cm hepatic lesion in segment 7 with LI-RADS 3."
+
+Transcript to correct:
 """
 ${fullTranscript}
 """`
